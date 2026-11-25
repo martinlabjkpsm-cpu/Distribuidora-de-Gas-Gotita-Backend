@@ -1,28 +1,22 @@
--- =====================================================================
---  Distribuidora de Gas Gotita · Datos de ejemplo
---  Ejecutar DESPUÉS de 01_crear_tablas.sql:
---    psql -h <DB_HOST> -U <DB_USER> -d gotita_db -f 02_datos_ejemplo.sql
---  Catálogo y zonas sacados de "Catalogo Distribuidora Gas El Volcan.xlsx".
---  Las FK se buscan por nombre/código, así no dependen de los id generados.
--- =====================================================================
+-- Inserciones de ejemplo para la base de datos de Gotita
 
 BEGIN;
 
--- ----------------------------- Roles ---------------------------------
+-- Roles
 INSERT INTO rol (nombre, descripcion) VALUES
   ('ADMINISTRADOR', 'Gestiona productos, usuarios y reportes'),
   ('OPERADOR',      'Gestiona pedidos y asigna repartidores'),
   ('REPARTIDOR',    'Entrega pedidos y reporta su ubicación'),
   ('CLIENTE',       'Compra productos y sigue sus pedidos');
 
--- ---------------------------- Categorías -----------------------------
+-- Categorías
 INSERT INTO categoria (nombre) VALUES
   ('Cilindros de Gas'),
   ('Reguladores'),
   ('Mangueras y Conexiones'),
   ('Accesorios');
 
--- ------------------------- Zonas de despacho -------------------------
+-- Zonas de despacho
 INSERT INTO zona_despacho (nombre, cobertura, dias_despacho, hora_inicio, hora_fin, tiempo_estimado) VALUES
   ('Zona Centro',    'Chillán (sectores centro, norte y sur)',     'Lunes a Sábado',  '08:00', '20:00', '1 – 3 horas'),
   ('Zona Oriente',   'Chillán (sector oriente), Chillán Viejo',    'Lunes a Viernes', '08:00', '18:00', '2 – 4 horas'),
@@ -30,7 +24,7 @@ INSERT INTO zona_despacho (nombre, cobertura, dias_despacho, hora_inicio, hora_f
   ('Zona Sur',       'Bulnes, Quillón',                            'Miércoles',       '08:00', '16:00', '4 – 6 horas'),
   ('Zona Comercial', 'Parques industriales y locales comerciales', 'Lunes a Viernes', '07:00', '17:00', 'Según agenda');
 
--- ---------------------------- Productos ------------------------------
+-- Productos
 INSERT INTO producto (codigo, nombre, descripcion, unidad, precio_residencial, precio_comercial, stock_actual, destacado, id_categoria)
 SELECT v.codigo, v.nombre, v.descripcion, v.unidad, v.p_res, v.p_com, v.stock, v.destacado, c.id_categoria
 FROM (VALUES
@@ -51,10 +45,7 @@ FROM (VALUES
 ) AS v(codigo, nombre, descripcion, unidad, p_res, p_com, stock, destacado, categoria)
 JOIN categoria c ON c.nombre = v.categoria;
 
--- ----------------------------- Usuarios ------------------------------
--- password_hash es un TEXTO DE RELLENO, no un hash válido: con estos usuarios
--- no se puede iniciar sesión. Para probar login, registra usuarios desde la
--- API (que genera el hash BCrypt) o reemplaza este valor por un hash real.
+-- Usuarios (la API reemplaza el hash de relleno por BCrypt de DEMO_PASSWORD al arrancar)
 INSERT INTO usuario (rut, nombre, email, telefono, password_hash, id_rol)
 SELECT v.rut, v.nombre, v.email, v.telefono, 'HASH_DE_EJEMPLO_REEMPLAZAR', r.id_rol
 FROM (VALUES
@@ -65,9 +56,7 @@ FROM (VALUES
 ) AS v(rut, nombre, email, telefono, rol)
 JOIN rol r ON r.nombre = v.rol;
 
--- ------------------------------ Pedidos ------------------------------
--- PED-1001: entregado (con repartidor, historial completo y pago)
--- PED-1002: pendiente (sin repartidor asignado)
+-- Pedidos y su detalle
 INSERT INTO pedido (codigo, direccion, latitud_entrega, longitud_entrega, indicaciones,
                     tipo_tarifa, metodo_pago, estado, total, id_repartidor, id_cliente, id_zona)
 VALUES
@@ -82,9 +71,6 @@ VALUES
    (SELECT id_usuario FROM usuario WHERE email = 'cliente@gotita.cl'),
    (SELECT id_zona FROM zona_despacho WHERE nombre = 'Zona Oriente'));
 
--- total = suma de cantidad × precio_unitario
---   PED-1001: 2 × 12000 (CL002) + 1 × 8990 (RG001) = 32990
---   PED-1002: 1 × 16000 (CL003)                    = 16000
 INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario)
 SELECT p.id_pedido, pr.id_producto, v.cantidad, v.precio
 FROM (VALUES
@@ -95,7 +81,7 @@ FROM (VALUES
 JOIN pedido   p  ON p.codigo  = v.pedido
 JOIN producto pr ON pr.codigo = v.producto;
 
--- Stock descontado por los pedidos de ejemplo (como lo haría el servidor)
+-- Stock descontado por los pedidos de ejemplo
 UPDATE producto SET stock_actual = stock_actual - 2 WHERE codigo = 'CL002';
 UPDATE producto SET stock_actual = stock_actual - 1 WHERE codigo = 'RG001';
 UPDATE producto SET stock_actual = stock_actual - 1 WHERE codigo = 'CL003';

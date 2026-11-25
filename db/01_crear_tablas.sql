@@ -1,25 +1,8 @@
--- =====================================================================
---  Distribuidora de Gas Gotita · Script de creación de tablas
---  Basado en: 4.0 DER_Distribuidora_Gas_Gotita (10 entidades)
---  Motor: PostgreSQL 18 (Amazon RDS · base gotita_db)
---
---  Ejecutar:  psql -h <DB_HOST> -U <DB_USER> -d gotita_db -f 01_crear_tablas.sql
---
---  Equivalencias MySQL → PostgreSQL usadas:
---    INT AUTO_INCREMENT   → INT GENERATED ALWAYS AS IDENTITY
---    DEFAULT ahora        → DEFAULT CURRENT_TIMESTAMP
---  Los nombres van en minúscula (PostgreSQL los guarda así si no llevan comillas).
---  No toca la tabla "pedidos" que usa la Lambda (esta se llama "pedido").
--- =====================================================================
+--script para crear las tablas de la base de datos
 
 BEGIN;  -- si algo falla, no se crea nada a medias
 
--- ---------------------------------------------------------------------
--- (Opcional) Borrar todo y volver a crear. Descomentar SOLO si quieres
--- reiniciar desde cero: elimina también los datos.
--- ---------------------------------------------------------------------
--- DROP TABLE IF EXISTS historial_estado_pedido, pago, ubicacion_repartidor,
---   detalle_pedido, pedido, producto, categoria, zona_despacho, usuario, rol CASCADE;
+
 
 -- =========================== 1. ROL ==================================
 CREATE TABLE rol (
