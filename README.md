@@ -5,44 +5,46 @@ API REST de **Distribuidora de Gas Gotita** (DSY1104 · Duoc UC · 2026): guarda
 | | |
 |---|---|
 | Integrantes | Martín Escobar · Rocío Sáez |
-| Frontend | https://github.com/martinlabjkpsm-cpu/Distribuidora-de-Gas-Gotita |
+| Frontend (código) | https://github.com/martinlabjkpsm-cpu/Distribuidora-de-Gas-Gotita |
+| Frontend (en línea) | http://44.197.143.61:5173 (EC2 `mpi1`) |
 | Tecnología | Java 21 · Spring Boot 4.1 · Spring Security (JWT) · JPA · PostgreSQL 18 (AWS RDS) |
-| Dónde corre | EC2 `lab-springboot`, puerto 8080 |
-| Swagger | `http://localhost:8080/swagger-ui.html` (con el puerto reenviado por VS Code) |
+| Dónde corre | EC2 `lab-springboot` · IP elástica `100.50.188.30` · puerto 8080 · servicio systemd |
+| Swagger | http://100.50.188.30:8080/swagger-ui.html |
 
 ---
 
 ## 1. Estado del proyecto
 
-**Listo** = probado en Swagger · **En avance** = programado, falta probar · **Pendiente** = no iniciado
+**Listo** = probado · **En avance** = programado, falta probar · **Pendiente** = no iniciado
 
 | Módulo | Qué incluye | Estado |
 |---|---|---|
 | Base de datos | 10 tablas en RDS creadas con `db/01_crear_tablas.sql` | Listo |
-| Inicio de sesión | `POST /auth/login` → JWT; error genérico si falla | Listo |
-| Registro | `POST /auth/register` → rol CLIENTE asignado por el servidor | Listo |
-| Usuarios: listar, ver, modificar, desactivar | `/usuarios` | Listo |
-| Usuarios: crear cuenta interna y cambiar rol | `POST /usuarios` · `PATCH /usuarios/{id}/rol` | En avance |
+| Inicio de sesión y registro | `POST /auth/login` (JWT) · `POST /auth/register` (rol CLIENTE) | Listo |
+| CRUD de usuarios con roles | `/usuarios`: listar, ver, crear, modificar, cambiar rol, activar/desactivar, eliminar | Listo |
+| Seguridad JWT | 401 sin token, alterado o vencido · 403 sin permiso | Listo |
+| Frontend con Axios: login, registro, sesión y CRUD de usuarios | `services/`, `dto/`, `AuthContext` | Listo |
+| Acceso público y despliegue permanente | IP elásticas, puertos 8080 y 5173, CORS, servicios systemd | Listo |
 | Catálogo: productos, categorías, zonas | `/productos`, `/categorias`, `/zonas` | En avance |
 | Pedidos: crear, listar, detalle, asignar, cambiar estado | `/pedidos` | En avance |
-| Frontend conectado a la API (Axios) | login, registro, catálogo, pedidos | Pendiente |
-| HTTPS y despliegue permanente (systemd) | `deploy/gotita-backend.service` | Pendiente |
+| Frontend con Axios: catálogo y pedidos | | Pendiente |
+| HTTPS | | Pendiente |
 
-**Fechas:** avance de usuarios (18/11) · CRUD de usuarios completo (22/11) · entrega Parcial 3 (29/11).
+**Fechas:** avance de usuarios (18/11) · CRUD de usuarios (22/11) · presentación (26/11) · entrega Parcial 3 (29/11).
 
-**Pruebas del 18/11 en Swagger (usuarios):**
+**Pruebas en Swagger (25/11):**
 
-| Prueba | Resultado |
-|---|---|
-| Login administrador / cliente | 200 con JWT (30 min) y rol correcto |
-| Login con clave incorrecta o cuenta desactivada | 401 "RUT o contraseña incorrectos" |
-| Login con cuerpo mal formado | 400 |
-| Listar usuarios sin token / con token de administrador | 401 / 200 |
-| Registro | 201, rol CLIENTE asignado por el servidor |
-| Modificar usuario 5 | 200, nombre y teléfono actualizados |
-| Modificar usuario inexistente | 404 |
-| Desactivar usuario 5 | 204 |
-| Cliente consulta la cuenta de otra persona / la suya | 403 / 200 |
+| Prueba | Ruta | Resultado |
+|---|---|---|
+| Login administrador | `POST /auth/login` | 200 con JWT (30 min) |
+| Crear usuario | `POST /usuarios` | 201, sin contraseña en la respuesta |
+| Usuario repetido | `POST /usuarios` | 409 |
+| Cambiar rol | `PATCH /usuarios/{id}/rol` | 200 |
+| Sin token | `GET /usuarios` | 401 |
+| Token alterado | `GET /usuarios` | 401 (firma inválida) |
+| Cliente lista usuarios | `GET /usuarios` | 403 |
+| Cliente consulta su perfil | `GET /auth/me` | 200 |
+| Token vencido | `GET /auth/me` | 401 (Jwt expired) |
 
 ---
 
@@ -64,7 +66,7 @@ backend-gotita/
 └── src/main/resources/application.properties   Configuración (lee variables de entorno)
 ```
 
-**Recorrido de una solicitud:** React → `controlador` (valida datos y rol) → `servicio` (aplica reglas) → `repositorio` → PostgreSQL → respuesta JSON.
+**Recorrido de una solicitud:** React (Axios) → `controlador` (valida datos y rol) → `servicio` (aplica reglas) → `repositorio` → PostgreSQL → respuesta JSON.
 
 ---
 
@@ -77,8 +79,9 @@ backend-gotita/
 | `DB_URL` | `jdbc:postgresql://<endpoint-rds>:5432/gotita_db?sslmode=require` |
 | `DB_USER` / `DB_PASSWORD` | Usuario y contraseña de la base |
 | `JWT_SECRET` | Clave para firmar tokens (`openssl rand -base64 48`) |
+| `JWT_MINUTOS` | Vigencia del token (30 por defecto) |
 | `DEMO_PASSWORD` | Contraseña que reciben los usuarios de ejemplo |
-| `CORS_ORIGINS` | Origen del frontend (`http://localhost:5173`) |
+| `CORS_ORIGINS` | Orígenes del frontend, separados por coma: `http://localhost:5173,http://44.197.143.61:5173` |
 
 **2. Crear la base** (solo la primera vez):
 ```bash
@@ -86,13 +89,15 @@ psql "host=<endpoint-rds> dbname=gotita_db user=postgres sslmode=require" -f db/
 psql "host=<endpoint-rds> dbname=gotita_db user=postgres sslmode=require" -f db/02_datos_ejemplo.sql
 ```
 
-**3. Arrancar:**
+**3. Compilar e instalar como servicio** (arranca sola al encender la instancia):
 ```bash
-set -a; source .env.local; set +a
-./mvnw clean spring-boot:run
+./mvnw clean package -DskipTests
+sudo cp deploy/gotita-backend.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now gotita-backend
 ```
 
-**4. Comprobar:** `curl http://localhost:8080/api/v1/estado` → `{"api":"ok","baseDatos":"gotita_db"}` y abrir Swagger.
+**4. Comprobar:** `curl http://localhost:8080/api/v1/estado` → `{"api":"ok","baseDatos":"gotita_db"}` y abrir Swagger en http://100.50.188.30:8080/swagger-ui.html. Logs: `journalctl -u gotita-backend -f`.
 
 **Usuarios de ejemplo** (contraseña = `DEMO_PASSWORD`): `11.111.111-1` administrador · `22.222.222-2` operadora · `33.333.333-3` repartidor · `44.444.444-4` cliente.
 
@@ -105,8 +110,9 @@ Todas las rutas empiezan con `/api/v1`. Las protegidas llevan `Authorization: Be
 | Recurso | Rutas | Quién |
 |---|---|---|
 | Autenticación | `POST /auth/register` · `POST /auth/login` · `GET /auth/me` | Público · Público · Con token |
-| Usuarios | `GET /usuarios` · `POST /usuarios` · `PATCH /usuarios/{id}/rol` · `DELETE /usuarios/{id}` | Administrador |
+| Usuarios | `GET /usuarios` · `POST /usuarios` · `PATCH /usuarios/{id}/rol` · `PATCH /usuarios/{id}/activo` · `DELETE /usuarios/{id}` | Administrador |
 | | `GET /usuarios/{id}` · `PUT /usuarios/{id}` | El propio usuario o administrador |
+| | `GET /usuarios/repartidores` | Operadora o administrador |
 | Catálogo | `GET /productos` · `GET /productos/{codigo}` · `GET /categorias` · `GET /zonas` | Público |
 | | `POST/PUT/DELETE /productos` · `/categorias` | Administrador |
 | Pedidos | `POST /pedidos` | Cliente |
@@ -114,7 +120,7 @@ Todas las rutas empiezan con `/api/v1`. Las protegidas llevan `Authorization: Be
 | | `PATCH /pedidos/{id}/repartidor` | Operadora |
 | | `PATCH /pedidos/{id}/estado` | Repartidor (solo sus pedidos) u operadora |
 
-**Códigos de respuesta:** 200/201/204 éxito · 400 datos inválidos · 401 sin token o vencido · 403 sin permiso · 404 no existe · 409 conflicto con una regla.
+**Códigos de respuesta:** 200/201/204 éxito · 400 datos inválidos · 401 sin token o vencido · 403 sin permiso · 404 no existe · 409 conflicto con una regla · 429 demasiados intentos de login.
 
 **Regla de negocio (409):** un pedido pasa a **EN CAMINO** solo si tiene repartidor asignado. También: no se vende más que el stock disponible.
 
@@ -148,16 +154,17 @@ La API no crea tablas: al arrancar comprueba que el código coincide con la base
 - **JWT:** firmado con HS256, dura **30 minutos**, contiene el RUT (`sub`) y el rol. La clave vive solo en el servidor.
 - **Roles:** el registro siempre crea CLIENTE; solo el administrador cambia roles.
 - **Propiedad:** nadie puede ver ni modificar datos de otra persona cambiando el id en la URL (403).
+- **CORS:** solo acepta solicitudes de los orígenes del frontend definidos en `CORS_ORIGINS`.
+- **Base de datos:** sin acceso público; solo el grupo de seguridad de la API entra al puerto 5432.
 - **Pendiente:** HTTPS.
 
 ---
 
 ## 7. Próximos pasos
 
-- [x] Probar en Swagger el CRUD de usuarios (18/11)
-- [ ] Probar crear cuenta interna y cambiar rol
-- [ ] Conectar el login y el registro del frontend con Axios (guía 20)
+- [x] CRUD de usuarios probado en Swagger (18/11 y 25/11)
+- [x] Login, registro y CRUD de usuarios del frontend conectados con Axios (25/11)
+- [x] IP elásticas, acceso público y servicios systemd (25/11)
+- [ ] Conectar catálogo y pedidos del frontend con Axios
 - [ ] Probar catálogo y pedidos con cada rol
-- [ ] Sesión persistente y rutas por rol en el frontend
-- [ ] Subir diagramas a Drive y enlazarlos aquí
 - [ ] Manual de usuario y documento de integración (entrega 29/11)
