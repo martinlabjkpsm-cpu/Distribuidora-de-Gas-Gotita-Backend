@@ -25,9 +25,9 @@ API REST de **Distribuidora de Gas Gotita** (DSY1104 · Duoc UC · 2026): guarda
 | Seguridad JWT | 401 sin token, alterado o vencido · 403 sin permiso | Listo |
 | Frontend con Axios: login, registro, sesión y CRUD de usuarios | `services/`, `dto/`, `AuthContext` | Listo |
 | Acceso público y despliegue permanente | IP elásticas, puertos 8080 y 5173, CORS, servicios systemd | Listo |
-| Catálogo: productos, categorías, zonas | `/productos`, `/categorias`, `/zonas` | En avance |
-| Pedidos: crear, listar, detalle, asignar, cambiar estado | `/pedidos` | En avance |
-| Frontend con Axios: catálogo y pedidos | | Pendiente |
+| Catálogo: productos, categorías, zonas | `/productos`, `/categorias`, `/zonas` | Listo |
+| Pedidos: crear, listar, detalle, asignar, cambiar estado | `/pedidos` (409 sin repartidor, 409 sin stock) | Listo |
+| Frontend con Axios: catálogo y pedidos | `catalogoApiService`, `pedidoApiService`, menú por rol, 24 pruebas Vitest | Listo |
 | HTTPS | | Pendiente |
 
 **Fechas:** avance de usuarios (18/11) · CRUD de usuarios (22/11) · presentación (26/11) · entrega Parcial 3 (29/11).
@@ -45,6 +45,17 @@ API REST de **Distribuidora de Gas Gotita** (DSY1104 · Duoc UC · 2026): guarda
 | Cliente lista usuarios | `GET /usuarios` | 403 |
 | Cliente consulta su perfil | `GET /auth/me` | 200 |
 | Token vencido | `GET /auth/me` | 401 (Jwt expired) |
+
+**Pruebas del flujo completo desde el frontend (29/11):**
+
+| Prueba | Ruta | Resultado |
+|---|---|---|
+| Cliente crea un pedido | `POST /pedidos` | 201, código `PED-10xx` y stock descontado |
+| Despachar sin repartidor | `PATCH /pedidos/{id}/estado` | 409 |
+| Asignar repartidor y despachar | `PATCH /pedidos/{id}/repartidor` · `/estado` | 200, EN CAMINO |
+| Repartidor confirma entrega | `PATCH /pedidos/{id}/estado` | 200, ENTREGADO y pago registrado |
+| Pedido sin stock suficiente | `POST /pedidos` | 409 |
+| Producto con código repetido | `POST /productos` | 409 |
 
 ---
 
@@ -119,6 +130,7 @@ Todas las rutas empiezan con `/api/v1`. Las protegidas llevan `Authorization: Be
 | | `GET /pedidos` · `GET /pedidos/{id}` · `GET /pedidos/{id}/historial` | Cada uno ve solo lo suyo |
 | | `PATCH /pedidos/{id}/repartidor` | Operadora |
 | | `PATCH /pedidos/{id}/estado` | Repartidor (solo sus pedidos) u operadora |
+| | `GET /pedidos/rendicion` | Repartidor |
 
 **Códigos de respuesta:** 200/201/204 éxito · 400 datos inválidos · 401 sin token o vencido · 403 sin permiso · 404 no existe · 409 conflicto con una regla · 429 demasiados intentos de login.
 
@@ -154,6 +166,7 @@ La API no crea tablas: al arrancar comprueba que el código coincide con la base
 - **JWT:** firmado con HS256, dura **30 minutos**, contiene el RUT (`sub`) y el rol. La clave vive solo en el servidor.
 - **Roles:** el registro siempre crea CLIENTE; solo el administrador cambia roles.
 - **Propiedad:** nadie puede ver ni modificar datos de otra persona cambiando el id en la URL (403).
+- **Login:** 5 intentos fallidos seguidos bloquean ese RUT por 15 minutos (429).
 - **CORS:** solo acepta solicitudes de los orígenes del frontend definidos en `CORS_ORIGINS`.
 - **Base de datos:** sin acceso público; solo el grupo de seguridad de la API entra al puerto 5432.
 - **Pendiente:** HTTPS.
@@ -165,6 +178,7 @@ La API no crea tablas: al arrancar comprueba que el código coincide con la base
 - [x] CRUD de usuarios probado en Swagger (18/11 y 25/11)
 - [x] Login, registro y CRUD de usuarios del frontend conectados con Axios (25/11)
 - [x] IP elásticas, acceso público y servicios systemd (25/11)
-- [ ] Conectar catálogo y pedidos del frontend con Axios
-- [ ] Probar catálogo y pedidos con cada rol
-- [ ] Manual de usuario y documento de integración (entrega 29/11)
+- [x] Conectar catálogo y pedidos del frontend con Axios (29/11)
+- [x] Probar catálogo y pedidos con cada rol (29/11)
+- [x] ERS, manual de usuario, documentación de la API y documento de integración (entrega 29/11)
+- [ ] HTTPS con certificado (mejora futura)
