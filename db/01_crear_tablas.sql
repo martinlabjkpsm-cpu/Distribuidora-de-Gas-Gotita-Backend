@@ -21,6 +21,7 @@ CREATE TABLE usuario (
     nombre          VARCHAR(100) NOT NULL,
     email           VARCHAR(120) NOT NULL,
     telefono        VARCHAR(15)  NULL,              -- ej. +56912345678
+    direccion       VARCHAR(200) NULL,              -- dirección habitual (perfil)
     password_hash   VARCHAR(255) NOT NULL,          -- solo el hash (BCrypt), nunca texto plano
     activo          BOOLEAN      NOT NULL DEFAULT TRUE,
     fecha_registro  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,

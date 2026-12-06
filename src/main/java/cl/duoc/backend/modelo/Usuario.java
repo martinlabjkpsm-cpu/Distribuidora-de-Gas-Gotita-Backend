@@ -25,6 +25,10 @@ public class Usuario {
     @Column(length = 15)
     private String telefono;
 
+    /** Dirección de despacho habitual (opcional). Se propone al hacer un pedido. */
+    @Column(length = 200)
+    private String direccion;
+
     /** Hash BCrypt. La contraseña en texto plano nunca se guarda ni se devuelve. */
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
@@ -63,6 +67,8 @@ public class Usuario {
     public void setEmail(String email) { this.email = email; }
     public String getTelefono() { return telefono; }
     public void setTelefono(String telefono) { this.telefono = telefono; }
+    public String getDireccion() { return direccion; }
+    public void setDireccion(String direccion) { this.direccion = direccion; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public boolean isActivo() { return activo; }

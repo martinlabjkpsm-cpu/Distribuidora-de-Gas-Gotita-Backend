@@ -22,6 +22,13 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
 
     boolean existsByCodigo(String codigo);
 
+    /** Ítems críticos: productos activos con stock igual o menor al límite, de menor a mayor stock. */
+    @Query("select p from Producto p join fetch p.categoria where p.activo = true and p.stockActual <= :limite order by p.stockActual, p.codigo")
+    List<Producto> listarCriticos(@Param("limite") int limite);
+
+    @Query("select count(p) from Producto p where p.activo = true and p.stockActual <= :limite")
+    long contarCriticos(@Param("limite") int limite);
+
     long countByCategoriaId(Integer categoriaId);
 
     /** Bloquea la fila mientras se descuenta stock, para que dos pedidos simultáneos no vendan lo mismo. */

@@ -79,6 +79,10 @@ public class UsuarioService {
         u.setNombre(req.nombre().trim());
         u.setEmail(email);
         u.setTelefono(limpiarTelefono(req.telefono()));
+        // Si no viene dirección (por ejemplo, el administrador edita desde la tabla), se conserva la actual
+        if (req.direccion() != null) {
+            u.setDireccion(req.direccion().isBlank() ? null : req.direccion().trim());
+        }
         return UsuarioResponse.de(u);
     }
 

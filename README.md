@@ -126,8 +126,11 @@ Todas las rutas empiezan con `/api/v1`. Las protegidas llevan `Authorization: Be
 | | `GET /usuarios/repartidores` | Operadora o administrador |
 | Catálogo | `GET /productos` · `GET /productos/{codigo}` · `GET /categorias` · `GET /zonas` | Público |
 | | `POST/PUT/DELETE /productos` · `/categorias` | Administrador |
+| Reportes | `GET /pagos` · `GET /reportes/resumen?desde=&hasta=` | Administrador |
+| | `GET /productos/criticos` | Administrador u operadora |
 | Pedidos | `POST /pedidos` | Cliente |
 | | `GET /pedidos` · `GET /pedidos/{id}` · `GET /pedidos/{id}/historial` | Cada uno ve solo lo suyo |
+| | `GET /pedidos?clienteId={id}` (historial de un usuario) | Administrador |
 | | `PATCH /pedidos/{id}/repartidor` | Operadora |
 | | `PATCH /pedidos/{id}/estado` | Repartidor (solo sus pedidos) u operadora |
 | | `GET /pedidos/rendicion` | Repartidor |

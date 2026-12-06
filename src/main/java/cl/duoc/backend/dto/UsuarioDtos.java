@@ -17,10 +17,10 @@ public final class UsuarioDtos {
 
     /** DTO de salida: lo que la API muestra de un usuario. Nunca incluye password_hash. */
     public record UsuarioResponse(Integer id, String rut, String nombre, String email, String telefono,
-                                  NombreRol rol, boolean activo, LocalDateTime fechaRegistro) {
+                                  NombreRol rol, boolean activo, LocalDateTime fechaRegistro, String direccion) {
         public static UsuarioResponse de(Usuario u) {
             return new UsuarioResponse(u.getId(), u.getRut(), u.getNombre(), u.getEmail(), u.getTelefono(),
-                    u.getNombreRol(), u.isActivo(), u.getFechaRegistro());
+                    u.getNombreRol(), u.isActivo(), u.getFechaRegistro(), u.getDireccion());
         }
     }
 
@@ -38,7 +38,8 @@ public final class UsuarioDtos {
     public record ActualizarUsuarioRequest(
             @Schema(example = "María Soto Pérez") @NotBlank(message = "El nombre es obligatorio") @Size(min = 3, max = 100) String nombre,
             @Schema(example = "maria.soto@correo.test") @NotBlank(message = "El correo es obligatorio") @Email(message = "El correo no es válido") @Size(max = 120) String email,
-            @Schema(example = "+56987654321") @Pattern(regexp = "^\\+?\\d{8,12}$", message = "El teléfono debe tener entre 8 y 12 dígitos") String telefono) {
+            @Schema(example = "+56987654321") @Pattern(regexp = "^\\+?\\d{8,12}$", message = "El teléfono debe tener entre 8 y 12 dígitos") String telefono,
+            @Schema(example = "Av. Libertad 123, Chillán") @Size(min = 5, max = 200, message = "La dirección debe tener entre 5 y 200 caracteres") String direccion) {
     }
 
     public record CambiarRolRequest(@Schema(example = "OPERADOR") @NotNull(message = "El rol es obligatorio") NombreRol rol) {

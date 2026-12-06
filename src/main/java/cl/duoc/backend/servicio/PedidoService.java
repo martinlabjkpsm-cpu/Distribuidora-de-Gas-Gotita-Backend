@@ -105,7 +105,17 @@ public class PedidoService {
 
     /** Cada rol ve una lista distinta; el filtro por estado es opcional. */
     @Transactional(readOnly = true)
-    public List<PedidoResponse> listar(Usuario actual, EstadoPedido estado) {
+    public List<PedidoResponse> listar(Usuario actual, EstadoPedido estado, Integer clienteId) {
+        // Historial de un usuario: solo el administrador puede pedir los pedidos de otra persona
+        if (clienteId != null) {
+            if (actual.getNombreRol() != NombreRol.ADMINISTRADOR) {
+                throw new SinPermisoException("Solo el administrador puede ver el historial de otro usuario");
+            }
+            return pedidos.findByClienteIdOrderByFechaDesc(clienteId).stream()
+                    .filter(p -> estado == null || p.getEstado() == estado)
+                    .map(PedidoResponse::de)
+                    .toList();
+        }
         List<Pedido> lista = switch (actual.getNombreRol()) {
             case CLIENTE -> pedidos.findByClienteIdOrderByFechaDesc(actual.getId());
             case REPARTIDOR -> pedidos.findByRepartidorIdOrderByFechaDesc(actual.getId());

@@ -43,9 +43,11 @@ public class PedidoController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar pedidos", description = "CLIENTE ve los suyos, REPARTIDOR los asignados, OPERADOR y ADMINISTRADOR todos. Filtro opcional ?estado=PENDIENTE")
-    public List<PedidoResponse> listar(@RequestParam(required = false) EstadoPedido estado, Authentication auth) {
-        return pedidos.listar(usuarioActual.obtener(auth), estado);
+    @Operation(summary = "Listar pedidos", description = "CLIENTE ve los suyos, REPARTIDOR los asignados, OPERADOR y ADMINISTRADOR todos. "
+            + "Filtro opcional ?estado=PENDIENTE. ?clienteId=5 = historial de ese cliente (solo ADMINISTRADOR; otro rol → 403)")
+    public List<PedidoResponse> listar(@RequestParam(required = false) EstadoPedido estado,
+                                       @RequestParam(required = false) Integer clienteId, Authentication auth) {
+        return pedidos.listar(usuarioActual.obtener(auth), estado, clienteId);
     }
 
     @GetMapping("/rendicion")
