@@ -6,10 +6,10 @@ API REST de **Distribuidora de Gas Gotita** (DSY1104 · Duoc UC · 2026): guarda
 |---|---|
 | Integrantes | Martín Escobar · Rocío Sáez |
 | Frontend (código) | https://github.com/martinlabjkpsm-cpu/Distribuidora-de-Gas-Gotita |
-| Frontend (en línea) | http://44.197.143.61:5173 (EC2 `mpi1`) |
+| Frontend (en línea) | http://98.95.65.102:5173 (EC2 `mpi1`) |
 | Tecnología | Java 21 · Spring Boot 4.1 · Spring Security (JWT) · JPA · PostgreSQL 18 (AWS RDS) |
-| Dónde corre | EC2 `lab-springboot` · IP elástica `100.50.188.30` · puerto 8080 · servicio systemd |
-| Swagger | http://100.50.188.30:8080/swagger-ui.html |
+| Dónde corre | EC2 `lab-springboot` · IP elástica `54.226.1.248` · puerto 8080 · servicio systemd |
+| Swagger | http://54.226.1.248:8080/swagger-ui.html |
 
 ---
 
@@ -92,7 +92,7 @@ backend-gotita/
 | `JWT_SECRET` | Clave para firmar tokens (`openssl rand -base64 48`) |
 | `JWT_MINUTOS` | Vigencia del token (30 por defecto) |
 | `DEMO_PASSWORD` | Contraseña que reciben los usuarios de ejemplo |
-| `CORS_ORIGINS` | Orígenes del frontend, separados por coma: `http://localhost:5173,http://44.197.143.61:5173` |
+| `CORS_ORIGINS` | Orígenes del frontend, separados por coma: `http://localhost:5173,http://98.95.65.102:5173` |
 
 **2. Crear la base** (solo la primera vez):
 ```bash
@@ -108,7 +108,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now gotita-backend
 ```
 
-**4. Comprobar:** `curl http://localhost:8080/api/v1/estado` → `{"api":"ok","baseDatos":"gotita_db"}` y abrir Swagger en http://100.50.188.30:8080/swagger-ui.html. Logs: `journalctl -u gotita-backend -f`.
+**4. Comprobar:** `curl http://localhost:8080/api/v1/estado` → `{"api":"ok","baseDatos":"gotita_db"}` y abrir Swagger en http://54.226.1.248:8080/swagger-ui.html. Logs: `journalctl -u gotita-backend -f`.
 
 **Usuarios de ejemplo** (contraseña = `DEMO_PASSWORD`): `11.111.111-1` administrador · `22.222.222-2` operadora · `33.333.333-3` repartidor · `44.444.444-4` cliente.
 
